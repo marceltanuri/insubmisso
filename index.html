@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid var(--creme);outline-offset:3px}
   <h1>Insubmisso</h1>
   <p>Ele arrebentou a corrente e fugiu. Atrás vêm os coronéis, uma locomotiva e o fogo. Só um homem tem a confiança dele.</p>
   <button id="bJogar" class="forte">Correr livre</button>
-  <div class="linha"><button id="bFacil" aria-pressed="false">Modo fácil: desligado</button><button id="bInstala" hidden>Instalar o app</button></div>
+  <div class="linha"><button id="bFacil" aria-pressed="false">Modo desafio: desligado</button><button id="bInstala" hidden>Instalar o app</button></div>
   <div id="caps"></div>
 </section>
 <section id="aviso" class="tela" hidden><h2 id="avT"></h2><p id="avP"></p><div class="linha"><button id="avOk" class="forte"></button><button id="avMenu">Voltar ao início</button></div></section>
@@ -244,7 +244,7 @@ function frente(){const m=TEMA[G.fase];repete(1.35,120,(x,r)=>{if(G.E.some(e=>e.
 
 /* ---------- estado ---------- */
 const G=window.jogo={modo:'titulo',fase:1,t:0,cam:0,vel:300,y:0,vy:0,ph:0,vida:6,inv:0,abaixa:0,invT:0,invCd:0,coT:0,coCd:0,buf:0,E:[],P:[],derr:0,dist:0,gap:300,prox:1,tremor:0,clarao:0,freio:1,passo:0,cena:null,mem:null,tempo:0,quedas:0,tk:{},soltos:[],penh:0,cac:[],brasa:1};
-const VIDA=6,COR=10,FIM2=17500,FIM3=17000;
+const VIDA=6;let COR=10,FIM2=17500,FIM3=17000;
 const CAP=[null,
  ['Os coronéis','Invista (→) contra quem vem de frente. Dê coice (←) em quem vem atrás. Pule (↑ ou espaço) os troncos e abaixe (↓) do laço.','Invista em quem vem de frente. Dê coice em quem vem atrás. Pule os troncos e abaixe do laço.'],
  ['A locomotiva','Ela é mais rápida que você. Dispare com → sempre que puder, pule os troncos e abaixe das cancelas.','Ela é mais rápida que você. Dispare sempre que puder, pule os troncos e abaixe das cancelas.'],
@@ -255,33 +255,46 @@ const CAP=[null,
 const ORDEM=[1,2,6,3,4,5],ELOS=6;
 let maxCap=1;try{const v=+localStorage.getItem('insubmisso.cap')||1;maxCap=lim(+localStorage.getItem('insubmisso.ordem')||(v>2?v+1:v),1,6)}catch(e){}
 const toque=matchMedia('(pointer: coarse)').matches;
-let facil=false;try{facil=localStorage.getItem('insubmisso.facil')==='1'}catch(e){}
-/* Modo fácil: um toque faz a ação certa; sem toque, o cavalo se vira sozinho no último instante. Ninguém perde. */
+let facil=true;try{facil=localStorage.getItem('insubmisso.desafio')!=='1'}catch(e){}
+/* Modo fácil (padrão): o tempo desacelera antes de cada desafio e um dedo mostra a hora; um toque, mesmo adiantado,
+   faz a ação certa com a duração certa; sem toque, o cavalo se vira sozinho no último instante. Ninguém perde. */
 function ameaca(perto){let m=null,md=1e9;for(const e of G.E){const d=e.x-HX;let a=null;
-  if(e.tp==='frente'){if(d>0&&d<(perto?112:280))a='investe'}
+  if(e.tp==='frente'){if(d>0&&d<(perto?125:400))a='investe'}
   else if(e.tp==='tras'){if(d>-222&&(!perto||e.esp<.35))a='coice'}
   else if(e.tp==='laco'){if(!e.ok&&d>(perto?-75:-160)&&d<20)a='abaixa'}
-  else if(e.tp==='ravina'){const b=d-e.w/2;if(b<(perto?24:60)&&d>0)a='pula'}
-  else if(ALT[e.tp]){if(!e.ok&&d>70&&d<(perto?108:165))a='pula'}
-  else if(e.tp==='cancela'||e.tp==='galho'){if(!e.ok&&d>-40&&d<(perto?112:200))a='abaixa'}
-  else if(e.tp==='barreira'){if(!e.ok&&d>0&&d<(perto?130:200))a='investe'}
-  if(a&&Math.abs(d)<md){md=Math.abs(d);m=a}}return m}
-function faz(a){if(a==='investe'&&G.invT>0||a==='coice'&&G.coT>0||a==='abaixa'&&G.abaixa>.2||a==='pula'&&G.y>0)return;G.invCd=G.coCd=0;acao(a,1);if(a==='pula')G.buf=.14;if(a==='abaixa')G.abaixa=.8;G.tk[a]=0}
-function toca(){if(G.modo!=='corre'&&G.modo!=='cena')return;if(G.fase===6){golpe();return}if(!facil||G.fase===5){acao('pula',1);return}if(G.fase===4)return;faz(ameaca(false)||(G.fase===2?'investe':'pula'))}
+  else if(e.tp==='ravina'){const b=d-e.w/2;if(b<(perto?24:190)&&d>0)a='pula'}
+  else if(ALT[e.tp]){if(!e.ok&&d>50&&d<(perto?112:330))a='pula'}
+  else if(e.tp==='cancela'||e.tp==='galho'){if(!e.ok&&d>-10&&d<(perto?115:330))a='abaixa'}
+  else if(e.tp==='barreira'){if(!e.ok&&d>0&&d<(perto?140:350))a='investe'}
+  if(a&&Math.abs(d)<md){md=Math.abs(d);m={a,e,d}}}return m}
+const ocupado=a=>a==='investe'?G.invT>0:a==='coice'?G.coT>0:a==='abaixa'?G.abaixa>.2:G.y>0;
+function faz(a,m){if(ocupado(a))return false;G.invCd=G.coCd=0;acao(a,1);G.tk[a]=0;const v=G.vel*G.freio;
+  if(a==='pula'){G.buf=.14;G.voo=m?max(.6,(m.d+(m.e.w||0)/2+95)/v):0}
+  if(a==='abaixa')G.abaixa=m&&m.e.tp!=='laco'?max(.8,(m.d+30)/v+.15):.8;
+  if(a==='investe'&&m)G.invT=max(.62,m.e.tp==='frente'?(m.d-140)/330:(m.d-100)/(v+90)+.1);return true}
+function toca(){if(G.modo!=='corre'&&G.modo!=='cena')return;if(G.fase===6){golpe();return}if(!facil||G.fase===5){acao('pula',1);return}if(G.modo!=='corre')return;if(G.fase===4){relincho();return}
+  const m=ameaca(false);if(!m){faz(G.fase===2?'investe':'pula');return}
+  if(faz(m.a,m)){G.acertos=(G.acertos||0)+1;premio(G.acertos%6);for(let i=0;i<14;i++)G.P.push({x:HX+rnd(-40,60),y:GY-rnd(60,150),vx:rnd(-200,260),vy:rnd(-320,-40),g:500,r:rnd(3,6),k:['#ffe27a','#fff1d6','#ffc65c'][i%3],t:0,v:rnd(.5,.9)})}}
+/* dedo que mostra a hora de tocar, em cima do desafio */
+function dica(){if(!facil||G.modo!=='corre'||G.fase>3)return;const m=ameaca(false);if(!m||ocupado(m.a))return;
+  const e=m.e,x=e.tp==='ravina'?e.x-e.w/2:lim(e.x,60,W-60),y=GY-(e.tp==='frente'||e.tp==='tras'?125:e.tp==='galho'||e.tp==='cancela'||e.tp==='barreira'?110:e.tp==='laco'?112:30),k=.5+.5*sin(performance.now()/110);
+  c.strokeStyle='#fff1d6';c.lineWidth=7;c.globalAlpha=.95;c.beginPath();c.arc(x,y,44+12*k,0,T);c.stroke();c.globalAlpha=.3;disco(x,y,40+12*k,'#ffe27a');c.globalAlpha=1;
+  c.save();c.translate(x+4,y+6-12*k);c.rotate(-.25);
+  for(const [g,cor] of [[7,'#2a1020'],[0,'#fff1d6']]){linha([0,4,0,46],17+g,cor);linha([15,34,15,52],15+g,cor);linha([28,38,28,54],14+g,cor);linha([-15,46,-4,62],14+g,cor);linha([4,58,24,58],32+g,cor)}c.restore()}
 let falaT=0;function fala(t,p,s=4){$('falaT').textContent=t;$('falaT').hidden=!t;$('falaP').textContent=p||'';$('fala').style.opacity=1;falaT=s}
 function aviso(t,p,ok,fn,claro,menu=true){$('avT').textContent=t;$('avP').textContent=p;$('avOk').textContent=ok;$('aviso').className='tela'+(claro?' claro':'');$('avOk').onclick=()=>{$('aviso').hidden=true;ligaSom();fn()};$('avMenu').hidden=!menu;$('aviso').hidden=false;$('avOk').focus({preventScroll:true})}
 function hudFase(){$('toque').classList.toggle('vivo',G.modo==='corre'&&!facil);for(const b of $('toque').querySelectorAll('button')){const a=b.dataset.a;if(a==='pula')b.textContent=G.fase===6?'Golpear':'Pular';b.hidden=G.fase===4?a!=='investe':G.fase>4?a!=='pula':a==='coice'&&G.fase!==1;if(a==='investe')b.textContent=G.fase===4?'Andar':G.fase===2?'Disparar':'Investir'}}
 function desenhaVigor(){$('vigor').innerHTML=Array.from({length:VIDA},(_,i)=>`<svg viewBox="0 0 24 28" class="${i<G.vida?'':'off'}"><path d="M7 24C1 14 3 4 12 4s11 10 5 20"/></svg>`).join('');$('vigor').setAttribute('aria-label',`Vigor: ${G.vida} de ${VIDA}`)}
-function inicia(f){HX=W*.3;Object.assign(G,{modo:'corre',fase:f,y:0,vy:0,vida:VIDA,inv:0,abaixa:0,invT:0,invCd:0,coT:0,coCd:0,buf:0,E:[],P:[],dist:0,gap:f===2?300:320,prox:2.6,freio:1,cena:null,tremor:0,clarao:0,passo:0,chefe:0,ravina:0,soltos:[],penh:0,cac:[],brasa:1,vel:[0,400,520,530,0,430,0][f],tk:{}});
+function inicia(f){HX=W*.3;COR=facil?6:10;FIM2=facil?11000:17500;FIM3=facil?11000:17000;Object.assign(G,{modo:'corre',fase:f,y:0,vy:0,vida:VIDA,inv:0,abaixa:0,invT:0,invCd:0,coT:0,coCd:0,buf:0,E:[],P:[],dist:0,gap:f===2?300:320,prox:2.6,freio:1,cena:null,tremor:0,clarao:0,passo:0,chefe:0,ravina:0,soltos:[],penh:0,cac:[],brasa:1,voo:0,grav:0,lento:1,vel:(facil?[0,330,360,370,0,380,0]:[0,400,520,530,0,430,0])[f],tk:{}});
   if(f===1){G.derr=0}if(f===2)setTimeout(apito,500);if(f===3){chiado(600,1.8,.6,'lowpass',90);G.clarao=.5;for(let i=0;i<22;i++)G.P.push({x:rnd(-20,HX*.7),y:GY-rnd(20,200),vx:rnd(60,620),vy:rnd(-620,-80),g:700,r:rnd(3,10),k:['#ff8a1f','#ffe27a','#3b1518'][i%3],t:0,v:rnd(.7,1.7)})}
   maxCap=max(maxCap,ORDEM.indexOf(f)+1);try{localStorage.setItem('insubmisso.ordem',maxCap)}catch(e){}
-  $('titulo').hidden=true;$('aviso').hidden=true;$('hud').hidden=false;G.r={t:0,g:0,ult:0,fim:0};$('vigor').style.display=f>3?'none':'';hudFase();desenhaVigor();fala(CAP[f][0],facil&&f<4?'Toque na tela: ele sabe o que fazer.':facil&&f===4?'Eles chegam devagar, sem pressa.':CAP[f][toque?2:1],f<4?5.5:4.5)}
+  $('titulo').hidden=true;$('aviso').hidden=true;$('hud').hidden=false;G.r={t:0,g:0,ult:0,fim:0};$('vigor').style.display=f>3||facil?'none':'';hudFase();desenhaVigor();fala(CAP[f][0],facil&&f<4?'Toque na tela quando o dedo aparecer.':facil&&f===4?'Eles chegam devagar, sem pressa.':CAP[f][toque?2:1],f<4?5.5:4.5)}
 function titulo(){G.modo='titulo';G.fase=1;G.E=[];G.P=[];G.y=0;G.soltos=[];G.clarao=0;$('hud').hidden=true;$('aviso').hidden=true;$('fala').style.opacity=0;falaT=0;$('toque').classList.remove('vivo');$('titulo').hidden=false;
   $('bJogar').textContent=maxCap>1?'Começar do início':'Correr livre';$('caps').innerHTML=maxCap>1?ORDEM.slice(1,maxCap).map(f=>`<button data-f="${f}">${CAP[f][0]}</button>`).join(''):''}
 function pausa(){if(G.modo==='corre'||G.modo==='cena'){G.mem=G.modo;G.modo='pausa';solta();aviso('Pausa','Ele espera, mas não para quieto.','Continuar',()=>{G.modo=G.mem;tUlt=0})}}
 function solta(){for(const k in G.tk)G.tk[k]=0;for(const b of $('toque').querySelectorAll('button'))b.classList.remove('on')}
 function po(x,y,n,k='#ffd9a0',f=1){for(let i=0;i<n;i++)G.P.push({x:x+rnd(-14,14),y:y-rnd(0,8),vx:rnd(-160,60)*f,vy:rnd(-130,-10)*f,g:120,r:rnd(3,9),k,t:0,v:rnd(.3,.75),cresce:1})}
-function fere(){if(G.inv>0||G.invT>0)return;if(!facil)G.vida--;G.inv=2.4;G.freio=.62;G.tremor=.4;G.gap-=G.fase>1?32:0;relincho();pancada();desenhaVigor();
+function fere(){if(facil){G.raspou=(G.raspou||0)+1;return}if(G.inv>0||G.invT>0)return;G.vida--;G.inv=2.4;G.freio=.62;G.tremor=.4;G.gap-=G.fase>1?32:0;relincho();pancada();desenhaVigor();
   if(G.vida<=0){G.modo='caido';G.quedas++;solta();hudFase();G.fim=1.1}}
 function derruba(e){pancada();G.tremor=.3;const d=e.x>HX?1:-1;po(e.x,GY-40,14,'#ffe2b0',1.6);
   G.P.push({hat:1,chefe:e.chefe,x:e.x,y:GY-150,vx:d*rnd(60,160),vy:-420,g:800,t:0,v:2.2,r:0});
@@ -290,7 +303,7 @@ function derruba(e){pancada();G.tremor=.3;const d=e.x>HX?1:-1;po(e.x,GY-40,14,'#
   G.soltos.push({x:e.x,ph:Math.random(),cor:e.cor,v:rnd(150,230)});e.fora=1;G.derr++;premio(G.derr);if(G.derr%3===0&&G.vida<VIDA){G.vida++;desenhaVigor()}
   if(e.chefe)fimFase(1)}
 function fimFase(f){if(G.cena)return;G.modo='cena';G.cena={f,t:0};solta();hudFase();G.E=G.E.filter(e=>e.tp==='ravina');relincho();fanfarra();
-  if(f===1)fala('Todos no chão','Dez coronéis a pé, dez cavalos soltos. Mas ao longe alguma coisa apita.',5);
+  if(f===1)fala('Todos no chão',`${facil?'Seis coronéis a pé, seis':'Dez coronéis a pé, dez'} cavalos soltos. Mas ao longe alguma coisa apita.`,5);
   if(f===2){fala('Ele venceu a corrida','Correndo demais atrás dele, a locomotiva salta dos trilhos.',3);apito()}}
 
 /* ---------- controles ---------- */
@@ -315,10 +328,10 @@ $('caps').onclick=e=>{const f=+e.target.dataset?.f;if(f){ligaSom();G.tempo=0;G.q
 /* ---------- regras ---------- */
 const novo=(tp,o={})=>G.E.push({tp,x:W+110,t:0,...o});
 let sc=[],scF=0;function saco(l){if(!sc.length||scF!==G.fase){scF=G.fase;sc=l.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}return sc.pop()}
-function semeia(dt){G.prox-=dt;if(G.prox>0)return;const r=Math.random();
+function semeia(dt){G.prox-=facil?dt*.75:dt;if(G.prox>0)return;const r=Math.random();
   if(G.fase===1){const tras=G.E.some(e=>e.tp==='tras'),vivos=G.E.filter(e=>e.tp==='frente'||e.tp==='tras').length,cor=['baio','tordo','preto'][Math.floor(r*2.99)];
-    if(G.derr+vivos>=COR-1){if(G.derr>=COR-1&&!G.chefe){G.chefe=1;novo('frente',{chefe:1,hp:3,cor:'preto'});apito();fala('O chefe dos coronéis','Três golpes para tirá-lo da sela.',3);G.prox=3}else{if(!G.E.some(e=>e.tp==='frente'||e.tp==='recuo'))novo('tronco');G.prox=2.3}}
-    else if(r<.36){novo(Math.random()<.5?'tronco':'cupim');G.prox=1.8}else if(r<.7||tras){novo('frente',{cor});G.prox=2}else{novo('tras',{cor,x:-130,esp:2.3});G.prox=2.3}}
+    if(G.derr+vivos>=COR-1){if(G.derr>=COR-1&&!G.chefe){G.chefe=1;novo('frente',{chefe:1,hp:facil?1:3,cor:'preto'});apito();fala('O chefe dos coronéis',facil?'Só falta ele!':'Três golpes para tirá-lo da sela.',3);G.prox=3}else{if(!G.E.some(e=>e.tp==='frente'||e.tp==='recuo'))novo('tronco');G.prox=2.3}}
+    else if(r<.36){novo(Math.random()<.5?'tronco':'cupim');G.prox=1.8}else if(r<.7||tras){novo('frente',{cor});G.prox=2}else{novo('tras',{cor,x:-130,esp:facil?.9:2.3});G.prox=2.3}}
   if(G.fase===2){if(G.dist<FIM2-900){novo(saco(['tronco','tronco','barril','cancela','cancela']));G.prox=mix(1.9,1.45,G.dist/FIM2)+rnd(0,.35)}}
   if(G.fase===3){
     if(G.penh===1){G.penh=2;novo('ravina',{w:300,x:W+420,pen:1});fala('O abismo!','Salte para o outro lado.',2.6);G.prox=9;return}
@@ -328,7 +341,7 @@ function semeia(dt){G.prox-=dt;if(G.prox>0)return;const r=Math.random();
 const ALT={tronco:36,cupim:44,barril:44,fogo:50},LARG={tronco:30,cupim:20,barril:22,fogo:30};
 function entidades(dt,v){const duck=G.abaixa>0&&G.y<=0;
   for(const e of G.E){e.t+=dt;const perto=e.x>HX-40&&e.x<HX+58;
-    if(e.tp==='frente'){e.x-=(e.chefe?370:330)*dt;const d=e.x-HX;if(G.invT>0&&d>-10&&d<170)derruba(e);else if(d>-20&&d<52&&!e.bateu){e.bateu=1;fere()}if(e.x<-140){if(e.chefe){e.tp='tras';e.esp=2.2;e.bateu=0;e.x=-130}else e.fora=1}}
+    if(e.tp==='frente'){e.x-=(e.chefe?370:330)*dt;const d=e.x-HX;if(G.invT>0&&d>-10&&d<170)derruba(e);else if(d>-20&&d<52&&!e.bateu){e.bateu=1;fere();if(facil)derruba(e)}if(e.x<-140){if(e.chefe){e.tp='tras';e.esp=2.2;e.bateu=0;e.x=-130}else e.fora=1}}
     else if(e.tp==='tras'){const alvo=HX-138;e.x=min(alvo,e.x+190*dt);if(e.x>=alvo-4){e.esp-=dt;if(e.esp<=0&&!G.E.some(k=>k.tp==='laco')){novoLaco(e);e.esp=e.chefe?2:2.4}}if(G.coT>.06&&e.x>HX-225)derruba(e)}
     else if(e.tp==='recuo'){e.x+=e.d*330*dt;e.esp-=dt;if(e.esp<=0){e.bateu=0;if(e.lado==='frente'){e.tp='tras';e.x=-130;e.esp=1.6}else{e.tp='frente';e.x=W+130}}}
     else if(e.tp==='laco'){e.x+=430*dt;if(e.x>HX-10&&!e.ok){if(!(duck||G.y>55))fere();e.ok=1}if(e.x>HX+170)e.fora=1}
@@ -342,11 +355,12 @@ function entidades(dt,v){const duck=G.abaixa>0&&G.y<=0;
   G.E=G.E.filter(e=>!e.fora)}
 const novoLaco=e=>{G.E.push({tp:'laco',x:e.x+20,x0:e.x,t:0});chiado(2500,.25,.14,'bandpass',900)};
 function fisica(dt){G.buf-=dt;G.inv-=dt;G.invT-=dt;G.invCd-=dt;G.coT-=dt;G.coCd-=dt;if(G.tk.abaixa)G.abaixa=max(G.abaixa,.05);G.abaixa-=dt;
-  if(G.buf>0&&G.y<=0&&G.fase!==4){G.vy=790;G.y=.1;G.buf=0;G.abaixa=0;po(HX-30,GY,7);chiado(500,.15,.2)}
-  if(G.y>0||G.vy>0){G.vy-=(G.tk.pula&&G.vy>0?1750:2250)*(G.tk.abaixa?1.7:1)*dt;G.y+=G.vy*dt;if(G.y<=0){G.y=0;G.vy=0;po(HX,GY,8);chiado(260,.12,.5)}}}
+  if(G.buf>0&&G.y<=0&&G.fase!==4){G.vy=790;G.grav=0;if(facil&&G.voo){const h=lim(G.voo*170,125,210);G.vy=4*h/G.voo;G.grav=8*h/(G.voo*G.voo)}G.voo=0;G.y=.1;G.buf=0;G.abaixa=0;po(HX-30,GY,7);chiado(500,.15,.2)}
+  if(G.y>0||G.vy>0){G.vy-=(G.grav||(G.tk.pula&&G.vy>0?1750:2250)*(G.tk.abaixa?1.7:1))*dt;G.y+=G.vy*dt;if(G.y<=0){G.y=0;G.vy=0;po(HX,GY,8);chiado(260,.12,.5)}}}
 function anda(dt,v){G.cam+=v*dt;G.dist+=v*dt;const a=G.ph;G.ph=(G.ph+dt*(v>150?1.15+v/420:v/62))%1;
   if(G.y<=0&&v>0){for(const q of [.05,.3,.6])if((a<q&&G.ph>=q)||(a>G.ph&&(a<q||G.ph>=q)))chiado(v>150?230:160,.07,v>150?.42:.2);if(v>150&&Math.random()<dt*22)po(HX-35,GY,1,G.fase===5||G.fase===4?'#d6e8a0':G.fase===3?'#7a4a44':'#f3b98a')}}
-function passo(dt){G.t+=dt;const f=G.fase;if(falaT>0&&(falaT-=dt)<=0)$('fala').style.opacity=0;musica(dt);
+function passo(dt){const f=G.fase;if(falaT>0&&(falaT-=dt)<=0)$('fala').style.opacity=0;musica(dt);
+  {const m=facil&&f<4&&G.modo==='corre'&&ameaca(false),q=m&&!ocupado(m.a)?.4:1;G.lento=(G.lento||1)+(q-(G.lento||1))*min(1,dt*12);dt*=G.lento}G.t+=dt;
   G.tremor=max(0,G.tremor-dt);if(G.penh)G.brasa=max(0,G.brasa-dt*.4);G.clarao=max(0,G.clarao-dt*.8);G.freio=min(1,G.freio+dt*.7);let v=G.vel*G.freio+(G.invT>0?90:0);
   if(G.modo==='titulo'){v=260;anda(dt,v)}
   else if(G.modo==='corre'){if(f<5||G.dist<9000)G.tempo+=dt;
@@ -362,8 +376,8 @@ function passo(dt){G.t+=dt;const f=G.fase;if(falaT>0&&(falaT-=dt)<=0)$('fala').s
       if(G.dist>280&&!G.passoF){G.passoF=1;fala('','Do outro lado do abismo não há fogo nem laço. Só o cheiro do rio.',4.2)}
       if(G.dist>760&&G.passoF===1){G.passoF=2;fala('','Na margem, alguém levanta as orelhas.',3.6)}
       if(falta<=188){G.modo='cena';G.cena={f:4,t:0};G.passoF=0;solta();hudFase();relincho();fala('É ela','A égua do guerreiro, a companheira dele.',4)}}
-    else{if(facil&&f<4){const a=ameaca(true);if(a)faz(a)}fisica(dt);anda(dt,v);semeia(dt);entidades(dt,v);
-      if(f===2||f===3){if(G.penh===1||G.penh===2)G.gap=min(1100,G.gap+300*dt);else G.gap-=(f===2?12:5)*(facil?.4:1)*dt;if(G.gap<(f===2?92:80)&&G.modo==='corre'){G.inv=0;G.invT=0;fere();G.gap=215}
+    else{if(facil&&f<4){const m=ameaca(true);if(m)faz(m.a,m)}fisica(dt);anda(dt,v);semeia(dt);entidades(dt,v);
+      if(f===2||f===3){if(G.penh===1||G.penh===2)G.gap=min(1100,G.gap+300*dt);else G.gap-=(f===2?12:5)*(facil?.4:1)*dt;if(facil)G.gap=max(G.gap,230);if(G.gap<(f===2?92:80)&&G.modo==='corre'){G.inv=0;G.invT=0;fere();G.gap=215}
         if(f===2&&G.dist>FIM2&&G.modo==='corre')fimFase(2)}
       if(f===5&&G.dist>9000){G.modo='fim';hudFase();$('hud').hidden=true;$('fala').style.opacity=0;const s=Math.round(G.tempo);aviso('Livre, e em casa',`Ele, a égua companheira, o potro e o guerreiro que nunca pôs sela neles. Você correu por ${Math.floor(s/60)} min ${s%60} s e se levantou ${G.quedas} ${G.quedas===1?'vez':'vezes'}.`,'Correr de novo',()=>{G.tempo=0;G.quedas=0;inicia(1)},1);relincho();fanfarra()}}}
   else if(G.modo==='fim'){v=380;fisica(dt);anda(dt,v);G.E.forEach(e=>e.x-=v*dt)}
@@ -449,7 +463,7 @@ function desenha(){c.setTransform(S,0,0,S,0,0);const q=calmo?0:G.tremor*12;if(q)
   for(const e of G.E)if(e.tp!=='ravina'&&e.tp!=='corrego'&&e.tp!=='poca')coisa(e);
   if(f===3){const x=HX-G.gap-10;if(x>-160){for(let i=0;i<3;i++)chama(x-20-i*85,GY+8,170,240+60*sin(i*2),i*2);poli([0,0,max(0,x-120),0,max(0,x-60),GY+8,0,GY+8],'#d92b1299')}}
   for(const p of G.P){const a=1-p.t/p.v;c.globalAlpha=1;if(p.hat){chapeu(p.x,p.y,p.chefe,p.y<GY-4?p.t*6:0);continue}if(p.homem){c.save();c.translate(p.x,p.y);c.rotate(p.a);pessoa({solto:1,chefe:p.chefe});c.restore();continue}c.globalAlpha=a*(p.cresce?.7:1);disco(p.x,p.y,p.r*(p.cresce?1+p.t*p.cresce:1),p.k)}c.globalAlpha=1;
-  frente();if(G.clarao>0){c.globalAlpha=calmo?G.clarao*.3:G.clarao;caixa(-20,-20,W+40,H+40,'#fff3d0');c.globalAlpha=1}}
+  frente();dica();if(G.clarao>0){c.globalAlpha=calmo?G.clarao*.3:G.clarao;caixa(-20,-20,W+40,H+40,'#fff3d0');c.globalAlpha=1}}
 /* ---------- app: tela cheia, tela acesa, "voltar", instalar, offline ---------- */
 const web=/^https?:$/.test(location.protocol),iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const instalado=navigator.standalone===true||['fullscreen','standalone'].some(m=>matchMedia(`(display-mode: ${m})`).matches);
@@ -464,8 +478,8 @@ addEventListener('popstate',()=>{if(preso&&(instalado||document.fullscreenElemen
 addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;acende();const d=document.documentElement;
   if(!document.fullscreenElement&&d.requestFullscreen&&!instalado)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{});if(web&&!preso){preso=true;history.pushState(1,'')}});
 cv.onpointerdown=e=>{e.preventDefault();ligaSom();toca()};cv.onpointerup=cv.onpointercancel=()=>{G.tk.pula=0};
-const mostraFacil=()=>{$('bFacil').textContent='Modo fácil: '+(facil?'ligado':'desligado');$('bFacil').setAttribute('aria-pressed',facil)};mostraFacil();
-$('bFacil').onclick=()=>{facil=!facil;mostraFacil();try{localStorage.setItem('insubmisso.facil',facil?1:0)}catch(e){}};
+const mostraFacil=()=>{$('bFacil').textContent='Modo desafio: '+(facil?'desligado':'ligado');$('bFacil').setAttribute('aria-pressed',!facil)};mostraFacil();
+$('bFacil').onclick=()=>{facil=!facil;mostraFacil();try{localStorage.setItem('insubmisso.desafio',facil?0:1)}catch(e){}};
 let tUlt=0;let somaQ=0,nQ=0;/* aparelho lento: baixa a nitidez aos poucos em vez de travar */
 function mede(ms){if(ms>250||G.modo==='pausa')return;somaQ+=ms;if(++nQ<45)return;const m=somaQ/nQ;somaQ=nQ=0;if(m>23&&nitidez>.5){nitidez*=.8;medir(true)}}
 function quadro(t){requestAnimationFrame(quadro);if(tUlt)mede(t-tUlt);const dt=tUlt?min(.034,(t-tUlt)/1000):.016;tUlt=t;if(G.modo!=='pausa'&&G.modo!=='espera'){passo(dt);(G.hist=G.hist||[]).push({y:G.y,vy:G.vy});if(G.hist.length>20)G.hist.shift()}desenha()}
