@@ -1,6 +1,6 @@
 # Insubmisso
 
-Um cavalo selvagem derruba os coronéis, vence a locomotiva, salta o penhasco em meio ao fogo e volta para a família.
+Um cavalo selvagem derruba os coronéis, vence a locomotiva e fica preso pela própria corrente. Um guerreiro o liberta, e os dois atravessam o incêndio e saltam o abismo juntos até a família.
 
 Jogue em https://marceltanuri.github.io/insubmisso/ ou abra `index.html`. Funciona no computador e no celular, pode ser instalado como app e roda sem internet.
 
