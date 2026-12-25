@@ -1,0 +1,2 @@
+{"name":"Insubmisso","short_name":"Insubmisso","lang":"pt-BR","id":"./","start_url":"./","scope":"./","display":"fullscreen","display_override":["fullscreen","standalone"],"background_color":"#2a1020","theme_color":"#2a1020","categories":["games"],
+"icons":[{"src":"icone-192.png","sizes":"192x192","type":"image/png"},{"src":"icone-512.png","sizes":"512x512","type":"image/png"},{"src":"icone-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
